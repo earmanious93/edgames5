@@ -34,4 +34,5 @@ if(p&&m)try{localStorage.setItem(PICK,g)}catch(x){}$('sure').hidden=true;show();
 const ask=on=>{$('sure').hidden=!on;$('clear').hidden=on};
 $('clear').onclick=()=>{ask(true);$('no').focus()};$('no').onclick=()=>{ask(false);show();$('clear').focus()};
 $('yes').onclick=()=>{for(const a of games())try{localStorage.removeItem(key(a))}catch(x){}ask(false);show();now().querySelector('h2').focus()};
-addEventListener('hashchange',()=>pick(true));addEventListener('pageshow',show);addEventListener('storage',show);document.addEventListener('visibilitychange',show);pick()</script></body></html>
+addEventListener('hashchange',()=>pick(true));addEventListener('pageshow',show);addEventListener('storage',show);document.addEventListener('visibilitychange',show);pick()</script><script src="live-config.js"></script><script src="live.js"></script>
+</body></html>

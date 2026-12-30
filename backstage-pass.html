@@ -213,11 +213,12 @@ function home() {
 const HOW = { choose: 'Pick the best answer.', type: 'Type your answer.', sort: 'Put each card in the right group.', match: 'Tap one card on the left. Then tap its match on the right.', order: 'Tap the cards in the right order.', pop: 'Pop the bubbles that fit the rule.', place: 'Tap to show your answer. Then press Check.' };
 const how = L => L.type === 'place' && L.items[0].plot ? 'Tap the place where the two lines cross. Then press Check.' : L.type === 'place' && L.items[0].stack ? 'Press + or − to add or take away a layer. Then press Check.' : L.type === 'place' && L.items[0].cut ? 'Press + or − to choose how many pieces to cut. Then press Check.' : L.type === 'place' && L.items[0].grid ? 'Tap a box to shade from the top left corner to that box. Then press Check.' : HOW[L.type];
 function intro(i) {
-  const L = G.levels[i]; move(0); const line = L.intro || '';
+  const L = G.levels[i]; window.liveLevel?.(i); move(0); const line = L.intro || '';
   screen(false, el('p', 'mute', `Level ${i + 1} of ${G.levels.length}`), el('h2', '', L.title), line && el('p', '', line), el('p', 'goalline', L.type === 'pop' ? L.rule + '.' : how(L)), btn('go', "Let's go", () => play(i)));
   say(`${L.title}. ${line} ${L.type === 'pop' ? L.rule : how(L)}`);
 }
 function done(i, right, total, missed) {
+  window.liveDone?.(i, right, total);
   const p = total ? right / total : 1, st = p >= .9 ? 3 : p >= .7 ? 2 : 1, last = i === G.levels.length - 1; best[i] = Math.max(best[i] || 0, st); save(); move(1); beep(true);
   const all = G.levels.every((_, k) => best[k]); const s = el('p', 'stars', starText(st)); s.style.fontSize = '2em'; s.setAttribute('aria-label', st + ' of 3 stars');
   const kids = [el('h2', '', all && last ? 'Mission complete!' : 'Level complete!'), s, el('p', '', `${right} of ${total} right on the first try.`)];
@@ -249,6 +250,7 @@ const live = () => { const d = el('div'); d.setAttribute('aria-live', 'polite');
 
 /* Shared rule: first miss gives a hint, second miss shows the answer. */
 function judge(ok, st, it, answer, box, label, result, step) {
+  window.liveAnswer?.(ok, it);
   beep(ok);
   if (ok) { result(!st.miss, label); feedback(box, true, praise(), it.why, step); return true; }
   if (!st.miss++) { feedback(box, false, 'Not yet. Try once more.', it.hint); return false; }
@@ -367,6 +369,7 @@ function match(L, fin) {
   const mk = (side, i) => { const e = btn('opt', pairs[i][side], () => {
     if (!side) { [...a.children].forEach(x => x.classList.remove('sel')); sel = { i, e }; e.classList.add('sel'); say(pairs[i][0]); return; }
     if (!sel) return feedback(box, false, 'Pick a card on the left first.');
+    window.liveAnswer?.(sel.i === i, { q: pairs[sel.i][0] }, pairs[i][1]);
     if (sel.i === i) { [e, sel.e].forEach(x => { x.classList.remove('sel', 'no'); x.classList.add('ok'); x.disabled = true; x.textContent = '✓ ' + x.textContent; }); sel = null; left--; beep(true); move(1 - left / pairs.length);
       if (left) feedback(box, true, `${pairs[i][0]} = ${pairs[i][1]}`); else feedback(box, true, 'All matched!', '', () => fin(pairs.length - bad.size, pairs.length, [...bad].map(k => pairs[k].join(' = ')))); }
     else { bad.add(sel.i); beep(false); e.classList.add('no'); setTimeout(() => e.classList.remove('no'), 900); feedback(box, false, 'Not a match. Try another card.'); } }); return e; };
@@ -376,7 +379,7 @@ function match(L, fin) {
 function pop(L, fin) {
   const items = shuffle(L.items), total = items.filter(x => x.ok).length, box = live(), g = el('div', 'pop'), left = el('p', 'mute'); let hit = 0, wrong = 0; const missed = [];
   const show = () => left.textContent = `${hit} of ${total} found`; show();
-  items.forEach((it, k) => { const b = btn('bub', it.text, () => { b.disabled = true; b.classList.add(it.ok ? 'ok' : 'no'); b.textContent = (it.ok ? '✓ ' : '✗ ') + it.text; beep(it.ok);
+  items.forEach((it, k) => { const b = btn('bub', it.text, () => { b.disabled = true; b.classList.add(it.ok ? 'ok' : 'no'); b.textContent = (it.ok ? '✓ ' : '✗ ') + it.text; beep(it.ok); window.liveAnswer?.(it.ok, { q: L.rule }, it.text);
     if (it.ok) { hit++; show(); move(hit / total); if (hit === total) { [...g.children].forEach(x => x.disabled = true); feedback(box, true, 'You found them all!', it.why, () => fin(Math.max(0, total - wrong), total, missed)); } else feedback(box, true, praise(), it.why); }
     else { wrong++; missed.push(it.text + (it.why ? ' — ' + it.why : ' does not fit the rule.')); feedback(box, false, `${it.text} does not fit.`, it.why); } });
     b.style.animationDelay = -k * .7 + 's'; g.append(b); }); box.className = 'stick';
@@ -385,5 +388,6 @@ function pop(L, fin) {
 home();
 })();
 </script>
+<script src="live-config.js"></script><script src="live.js"></script>
 </body>
 </html>
