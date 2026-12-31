@@ -3,7 +3,7 @@
 input,button{font:inherit;min-height:44px;padding:6px 14px;border:2px solid #aab2cf;border-radius:12px;background:#fff;color:inherit}button{cursor:pointer}form{display:grid;gap:10px;max-width:360px}
 .code{font-size:48px;font-weight:800;letter-spacing:6px;margin:8px 0}.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 details{background:#fff;border:2px solid #d5daee;border-radius:14px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}
-table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #e3e6f3;overflow-wrap:anywhere}footer{margin-top:40px;font-size:15px}</style></head>
+table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #e3e6f3;overflow-wrap:anywhere}select{font:inherit;min-height:44px;padding:6px 10px;border:2px solid #aab2cf;border-radius:12px;background:#fff;color:inherit}#files{margin-top:36px;border-top:2px solid #d5daee}.file{background:#fff;border:2px solid #d5daee;border-radius:14px;padding:12px 16px;margin:10px 0}.file h3{margin:0;font-size:18px}.file p{margin:0;font-size:15px;color:#535a78}.file .row{margin:8px 0 0}.key{border-style:dashed}footer{margin-top:40px;font-size:15px}</style></head>
 <body data-teacher="1"><main>
 <p><a href="index.html">← All games</a></p><h1>Live class</h1><p id="msg" role="status"></p>
 <section id="signin" hidden><form id="auth"><input id="email" type="email" placeholder="School email" aria-label="Email" autocomplete="email" required><input id="pass" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="current-password" minlength="8" required><button>Log in</button><button type="button" id="signup">Create teacher account</button><button type="button" id="forgot">Forgot password</button></form></section>
@@ -12,13 +12,16 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
 <section id="session" hidden><p>Students open the games, press <b>Join a class</b> and enter:</p><div class="code" id="code"></div>
 <p>Keep this tab open. Results exist only in this tab and are not saved on a server.</p>
 <div class="row"><button id="csv">Download results</button><button id="end">End session</button></div><h2 id="count"></h2><div id="list"></div></section>
+<section id="files" hidden><h2>Worksheets, tests and answer keys</h2><p id="filemsg" role="status"></p>
+<div id="fileui" hidden><p>Pick a grade. Answer keys are separate files, so don't open one while the class can see your screen.</p>
+<div class="row"><select id="grade" aria-label="Grade"></select><select id="subject" aria-label="Subject"></select><button id="guide">Live class guide</button></div><div id="filelist"></div></div></section>
 <footer>Powered by <a href="https://minaapplab.com">minaapplab.com</a></footer></main>
 <script src="live-config.js"></script><script src="live.js"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id), KEY = 'live-teacher';
   const say = t => $('msg').textContent = t || '';
-  const show = id => ['signin', 'reset', 'home', 'session'].forEach(s => $(s).hidden = s !== id);
+  const show = id => { ['signin', 'reset', 'home', 'session'].forEach(s => $(s).hidden = s !== id); $('files').hidden = id !== 'home' && id !== 'session'; };
   const cfg = window.LIVE_CONFIG || {};
   if (!cfg.url || !cfg.key) return say('Live classes are not set up yet.');
   let client, user, channel, state = null, online = new Set();
@@ -26,6 +29,47 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
   try { state = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
   const save = () => { try { state ? sessionStorage.setItem(KEY, JSON.stringify(state)) : sessionStorage.removeItem(KEY); } catch (e) { say('This browser could not keep a copy. Do not refresh.'); } };
   const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+
+  /* ---------- private files: Supabase checks the approved list before it sends anything ---------- */
+  const store = () => client.storage.from('teacher-files');
+  let filesFor = null, items = [];
+  const offline = e => e && e.name === 'StorageUnknownError';
+  const packs = {}; // one download for each grade, kept until logout
+  const getPack = name => packs[name] ||= store().download(name).then(({ data, error }) => { if (error) { delete packs[name]; throw error; } return data; });
+  async function openFile([pack, start, size]) {
+    const tab = window.open('', '_blank'); // opened now, or the browser would block it as a pop-up
+    $('filemsg').textContent = 'Opening…';
+    try {
+      const url = URL.createObjectURL((await getPack(pack)).slice(start, start + size, 'application/pdf'));
+      $('filemsg').textContent = '';
+      if (tab) tab.location.href = url; else location.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 600000);
+    } catch (e) { if (tab) tab.close(); $('filemsg').textContent = offline(e) ? 'Could not open the file. Check your connection.' : 'That file could not be opened. Refresh the page and try again.'; }
+  }
+  function drawFiles() {
+    const g = +$('grade').value, s = $('subject').value;
+    const found = items.filter(x => x.grade === g && (!s || x.subject === s));
+    $('filelist').replaceChildren(...(!g ? [] : found.length ? found.map(x => {
+      const d = el('div'), row = el('div'); d.className = 'file'; row.className = 'row';
+      x.files.forEach(([label, name]) => { const b = el('button', label); b.setAttribute('aria-label', `${x.title}: ${label}`); if (/key/i.test(label)) b.className = 'key'; b.onclick = () => openFile(name); row.append(b); });
+      d.append(el('h3', x.title), el('p', `${x.subject} ${x.kind.toLowerCase()}`), row); return d;
+    }) : [el('p', 'Nothing for this grade and subject yet.')]));
+  }
+  function clearFiles() { filesFor = null; items = []; Object.keys(packs).forEach(k => delete packs[k]); $('fileui').hidden = true; $('filelist').replaceChildren(); $('filemsg').textContent = ''; }
+  async function loadFiles() {
+    if (filesFor === user.id) return;
+    clearFiles(); const me = filesFor = user.id; $('filemsg').textContent = 'Loading files…';
+    let list = null, error;
+    try { const r = await store().download('index.json'); error = r.error; if (!error) list = JSON.parse(await r.data.text()); } catch (e) { error = e; }
+    if (filesFor !== me) return; // logged out or changed account while loading
+    if (!list) { filesFor = null; return $('filemsg').textContent = offline(error) ? 'Could not load the files. Check your connection and refresh.' : 'Your account is not approved for files yet. Ask the person who runs this site to add your email. Live classes still work.'; }
+    items = list.items; $('filemsg').textContent = '';
+    const options = (id, first, values, text) => $(id).replaceChildren(...[['', first], ...values.map(v => [v, text(v)])].map(([v, t]) => { const o = el('option', t); o.value = v; return o; }));
+    options('grade', 'Pick a grade', [...new Set(items.map(x => x.grade))], v => 'Grade ' + v);
+    options('subject', 'All subjects', [...new Set(items.map(x => x.subject))].sort(), v => v);
+    $('guide').onclick = () => openFile(list.guide); $('fileui').hidden = false; drawFiles();
+  }
+  $('grade').onchange = $('subject').onchange = drawFiles;
 
   function render() {
     const students = Object.values(state.students).sort((a, b) => a.name.localeCompare(b.name));
@@ -91,13 +135,13 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
     say(error ? error.message : 'Check your email for a reset link.');
   };
   let recovering = false;
-  $('newpass').onsubmit = async e => { e.preventDefault(); const { error } = await client.auth.updateUser({ password: $('pass2').value }); if (error) return say(error.message); recovering = false; say('Password saved.'); show('home'); };
+  $('newpass').onsubmit = async e => { e.preventDefault(); const { error } = await client.auth.updateUser({ password: $('pass2').value }); if (error) return say(error.message); recovering = false; say('Password saved.'); $('who').textContent = user.email; show('home'); loadFiles(); };
   client.auth.onAuthStateChange((event, session) => setTimeout(async () => {
     user = session && session.user;
     if (event === 'PASSWORD_RECOVERY') recovering = true;
     if (recovering) return show('reset');
-    if (!user) { if (channel) await close(); else { state = null; save(); } return show('signin'); }
-    $('who').textContent = user.email;
+    if (!user) { clearFiles(); if (channel) await close(); else { state = null; save(); } return show('signin'); }
+    $('who').textContent = user.email; loadFiles();
     if (state && state.owner !== user.id) { state = null; save(); }
     if (!state) show('home'); else if (!channel) open();
   }, 0));
