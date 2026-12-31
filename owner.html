@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Owner page</title>
+<style>*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f4f6fc;color:#1c223d;font:500 17px/1.45 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:28px 18px}
+input,button{font:inherit;min-height:44px;padding:6px 14px;border:2px solid #aab2cf;border-radius:12px;background:#fff;color:inherit}button{cursor:pointer}form{display:grid;gap:10px;max-width:360px}
+.code{font-size:48px;font-weight:800;letter-spacing:6px;margin:8px 0}.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+details{background:#fff;border:2px solid #d5daee;border-radius:14px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}
+table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #e3e6f3;overflow-wrap:anywhere}select{font:inherit;min-height:44px;padding:6px 10px;border:2px solid #aab2cf;border-radius:12px;background:#fff;color:inherit}#files{margin-top:36px;border-top:2px solid #d5daee}.file{background:#fff;border:2px solid #d5daee;border-radius:14px;padding:12px 16px;margin:10px 0}.file h3{margin:0;font-size:18px}.file p{margin:0;font-size:15px;color:#535a78}.file .row{margin:8px 0 0}.key{border-style:dashed}footer{margin-top:40px;font-size:15px}.file p{overflow-wrap:anywhere}.yes{background:#13693d;border-color:#13693d;color:#fff}</style></head>
+<body data-teacher="1"><main>
+<p><a href="teacher.html">← Teacher page</a></p><h1>Owner page</h1><p id="msg" role="status">Loading…</p>
+<section id="signin" hidden><form id="auth"><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button>Log in</button></form></section>
+<section id="page" hidden><p>Signed in as <b id="who"></b></p><div class="row"><button id="refresh">Refresh</button><button id="out">Log out</button></div>
+<h2 id="waitinghead">Waiting for you</h2><p>Approved teachers can open every worksheet, test and answer key. People type their own name and school, so check that you know the email.</p><div id="waiting"></div>
+<h2>Approved teachers</h2><div id="approved"></div>
+<form id="add"><input id="newemail" type="email" placeholder="Teacher's email" aria-label="Teacher's email" required><button>Approve this email</button></form>
+<div id="declinedbox" hidden><h2>Declined</h2><div id="declined"></div></div></section>
+<footer>Powered by <a href="https://minaapplab.com">minaapplab.com</a></footer></main>
+<script src="live-config.js"></script><script src="live.js"></script>
+<script>
+(async () => {
+  // This page only shows buttons. Supabase checks that the account is the owner before it reads or changes anything.
+  const $ = id => document.getElementById(id), say = t => $('msg').textContent = t || '';
+  const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+  let client, user = null;
+  try { client = await window.liveClient(); } catch (e) { return say('Could not load. Check your connection and refresh.'); }
+  const people = () => client.from('approved_teachers'), requests = () => client.from('teacher_requests');
+  const button = (text, label, fn, kind) => { const b = el('button', text); b.setAttribute('aria-label', label); if (kind) b.className = kind; b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; return b; };
+  const card = (title, lines, ...buttons) => { const d = el('div'), row = el('div'); d.className = 'file'; row.className = 'row'; row.append(...buttons); d.append(el('h3', title), ...lines.map(l => el('p', l)), row); return d; };
+
+  async function approve(email, id) {
+    const { error } = await people().insert({ email });
+    if (error && error.code !== '23505') return say(`Could not approve ${email}. Try again.`);
+    // Approved by email: clear any request from the same person too.
+    const { error: left } = await (id ? requests().delete().eq('user_id', id) : requests().delete().eq('email', email));
+    await load(left ? `${email} is approved, but the request could not be cleared.` : `${email} is approved.`);
+  }
+  async function decline(r) {
+    const { error } = await requests().update({ declined: true }).eq('user_id', r.user_id);
+    if (error) return say('Could not decline the request. Try again.');
+    await load(`${r.email} was declined.`);
+  }
+  async function remove(email) {
+    if (!confirm(`Remove ${email}? They will not be able to open the files any more.`)) return;
+    const { error } = await people().delete().eq('email', email);
+    if (error) return say(`Could not remove ${email}. Try again.`);
+    await load(`${email} was removed.`);
+  }
+  async function load(note) {
+    const me = user && user.id; if (!me) return;
+    const [own, asked, ok] = await Promise.all([client.rpc('is_owner'), requests().select('user_id,email,name,school,declined,created_at').order('created_at'), people().select('email').order('email')]);
+    if (!user || user.id !== me) return;
+    if (own.error || asked.error || ok.error) return say('Could not load the page. Check your connection and refresh.');
+    if (!own.data) { $('page').hidden = true; $('signin').hidden = false; return say('This account is not the owner. Log in with the owner account.'); }
+    $('who').textContent = user.email; $('signin').hidden = true; $('page').hidden = false; say(note);
+    const info = r => [r.school, r.email, 'Asked on ' + new Date(r.created_at).toLocaleDateString()];
+    const wait = asked.data.filter(r => !r.declined), no = asked.data.filter(r => r.declined), yes = r => button('Approve', `Approve ${r.name}, ${r.email}`, () => approve(r.email, r.user_id), 'yes');
+    $('waitinghead').textContent = `Waiting for you (${wait.length})`;
+    $('waiting').replaceChildren(...(wait.length ? wait.map(r => card(r.name, info(r), yes(r), button('Decline', `Decline ${r.name}, ${r.email}`, () => decline(r)))) : [el('p', 'No requests right now.')]));
+    const mine = user.email.toLowerCase();
+    $('approved').replaceChildren(...ok.data.map(({ email }) => card(email, email === mine ? ['This is you.'] : [], ...(email === mine ? [] : [button('Remove', `Remove ${email}`, () => remove(email))]))));
+    $('declinedbox').hidden = !no.length; $('declined').replaceChildren(...no.map(r => card(r.name, info(r), yes(r))));
+  }
+  $('refresh').onclick = () => load();
+  $('out').onclick = () => client.auth.signOut();
+  $('add').onsubmit = async e => { e.preventDefault(); const email = $('newemail').value.trim().toLowerCase(); if (!email) return; await approve(email); $('newemail').value = ''; };
+  $('auth').onsubmit = async e => { e.preventDefault(); say('Logging in…'); const { error } = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value }); $('pass').value = ''; if (error) say(error.message); };
+  client.auth.onAuthStateChange((event, session) => setTimeout(() => {
+    const before = user && user.id; user = session && session.user;
+    if (!user) { ['waiting', 'approved', 'declined'].forEach(i => $(i).replaceChildren()); $('page').hidden = true; $('signin').hidden = false; return say('Log in with the owner account.'); }
+    if (user.id !== before) load();
+  }, 0));
+})();
+</script></body></html>

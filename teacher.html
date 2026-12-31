@@ -13,6 +13,9 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
 <p>Keep this tab open. Results exist only in this tab and are not saved on a server.</p>
 <div class="row"><button id="csv">Download results</button><button id="end">End session</button></div><h2 id="count"></h2><div id="list"></div></section>
 <section id="files" hidden><h2>Worksheets, tests and answer keys</h2><p id="filemsg" role="status"></p>
+<p id="ownerlink" hidden><a href="owner.html">Owner page</a> <b id="waiting"></b></p>
+<form id="ask" hidden><p style="margin:0">To open the files, ask the site owner for access.</p><input id="askname" placeholder="Your name" aria-label="Your name" maxlength="80" autocomplete="name" required><input id="askschool" placeholder="Your school" aria-label="Your school" maxlength="120" autocomplete="organization" required><button>Ask for access</button></form>
+<button id="again" hidden>Check again</button>
 <div id="fileui" hidden><p>Pick a grade. Answer keys are separate files, so don't open one while the class can see your screen.</p>
 <div class="row"><select id="grade" aria-label="Grade"></select><select id="subject" aria-label="Subject"></select><button id="guide">Live class guide</button></div><div id="filelist"></div></div></section>
 <footer>Powered by <a href="https://minaapplab.com">minaapplab.com</a></footer></main>
@@ -55,14 +58,42 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
       d.append(el('h3', x.title), el('p', `${x.subject} ${x.kind.toLowerCase()}`), row); return d;
     }) : [el('p', 'Nothing for this grade and subject yet.')]));
   }
-  function clearFiles() { filesFor = null; items = []; Object.keys(packs).forEach(k => delete packs[k]); $('fileui').hidden = true; $('filelist').replaceChildren(); $('filemsg').textContent = ''; }
+  function clearFiles() { filesFor = null; items = []; Object.keys(packs).forEach(k => delete packs[k]); ['fileui', 'ask', 'again', 'ownerlink'].forEach(i => $(i).hidden = true); $('filelist').replaceChildren(); $('filemsg').textContent = ''; }
+  // Not approved yet: show the request form, or say where the request stands.
+  async function showRequest(me) {
+    const { data, error } = await client.from('teacher_requests').select('declined').eq('user_id', me).maybeSingle();
+    if (!user || user.id !== me) return;
+    $('filemsg').textContent = error ? 'Your account is not approved for files yet. Refresh the page to try again. Live classes still work.'
+      : !data ? 'Your account is not approved for files yet. Live classes still work.'
+      : data.declined ? 'Your request was not approved. Talk to the site owner if you think this is a mistake. Live classes still work.'
+      : 'Your request is waiting for the site owner. Live classes still work.';
+    $('ask').hidden = !!(error || data); $('again').hidden = !data || data.declined;
+  }
+  $('ask').onsubmit = async e => {
+    e.preventDefault(); const b = $('ask').querySelector('button'), me = user.id; b.disabled = true;
+    const { error } = await client.from('teacher_requests').insert({ name: $('askname').value.trim(), school: $('askschool').value.trim() });
+    b.disabled = false;
+    if (error && error.code !== '23505') return $('filemsg').textContent = 'Your request was not sent. Check your name, school and connection, then try again.';
+    showRequest(me);
+  };
+  $('again').onclick = () => loadFiles();
+  async function ownerLink(me) {
+    const { data } = await client.rpc('is_owner'); if (!data || !user || user.id !== me) return;
+    const { count } = await client.from('teacher_requests').select('user_id', { count: 'exact', head: true }).eq('declined', false);
+    if (!user || user.id !== me) return;
+    $('waiting').textContent = count ? `${count} request${count === 1 ? '' : 's'} waiting` : ''; $('ownerlink').hidden = false;
+  }
   async function loadFiles() {
     if (filesFor === user.id) return;
-    clearFiles(); const me = filesFor = user.id; $('filemsg').textContent = 'Loading files…';
+    clearFiles(); const me = filesFor = user.id; $('filemsg').textContent = 'Loading files…'; ownerLink(me);
     let list = null, error;
     try { const r = await store().download('index.json'); error = r.error; if (!error) list = JSON.parse(await r.data.text()); } catch (e) { error = e; }
     if (filesFor !== me) return; // logged out or changed account while loading
-    if (!list) { filesFor = null; return $('filemsg').textContent = offline(error) ? 'Could not load the files. Check your connection and refresh.' : 'Your account is not approved for files yet. Ask the person who runs this site to add your email. Live classes still work.'; }
+    if (!list) {
+      filesFor = null;
+      if (offline(error)) return $('filemsg').textContent = 'Could not load the files. Check your connection and refresh.';
+      return showRequest(me);
+    }
     items = list.items; $('filemsg').textContent = '';
     const options = (id, first, values, text) => $(id).replaceChildren(...[['', first], ...values.map(v => [v, text(v)])].map(([v, t]) => { const o = el('option', t); o.value = v; return o; }));
     options('grade', 'Pick a grade', [...new Set(items.map(x => x.grade))], v => 'Grade ' + v);
