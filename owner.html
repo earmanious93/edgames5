@@ -8,7 +8,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
 <p><a href="teacher.html">← Teacher page</a></p><h1>Owner page</h1><p id="msg" role="status">Loading…</p>
 <section id="signin" hidden><form id="auth"><input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input id="pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required><button>Log in</button></form></section>
 <section id="page" hidden><p>Signed in as <b id="who"></b></p><div class="row"><button id="refresh">Refresh</button><button id="out">Log out</button></div>
-<h2 id="waitinghead">Waiting for you</h2><p>Approved teachers can open every worksheet, test and answer key. People type their own name and school, so check that you know the email.</p><div id="waiting"></div>
+<h2 id="waitinghead">Waiting for you</h2><p>Approved teachers can start live classes and open every worksheet, test and answer key. People type their own name and school, so check that you know the email.</p><div id="waiting"></div>
 <h2>Approved teachers</h2><div id="approved"></div>
 <form id="add"><input id="newemail" type="email" placeholder="Teacher's email" aria-label="Teacher's email" required><button>Approve this email</button></form>
 <div id="declinedbox" hidden><h2>Declined</h2><div id="declined"></div></div></section>
@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
     await load(`${r.email} was declined.`);
   }
   async function remove(email) {
-    if (!confirm(`Remove ${email}? They will not be able to open the files any more.`)) return;
+    if (!confirm(`Remove ${email}? They will not be able to start classes or open the files any more.`)) return;
     const { error } = await people().delete().eq('email', email);
     if (error) return say(`Could not remove ${email}. Try again.`);
     await load(`${email} was removed.`);

@@ -89,6 +89,13 @@
     let client;
     try { client = await window.liveClient(); } catch (e) { return leave('Could not connect. Try again.'); }
     if (!me) return;
+    if (!me.checked) { // Send nothing until the database says an approved teacher opened this class.
+      const who = me, { data, error } = await client.rpc('class_open', { class_code: who.code });
+      if (me !== who) return;
+      if (error) return leave('Could not connect. Try again.');
+      if (!data) return leave('No teacher is running that code. Check it and try again.');
+      me.checked = true; write();
+    }
     const ch = channel = client.channel('class:' + me.code, { config: { presence: { key: me.id } } });
     ch.on('presence', { event: 'sync' }, () => {
       const here = Object.values(ch.presenceState()).flat().some(p => p.role === 'teacher');

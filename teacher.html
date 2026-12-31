@@ -8,13 +8,13 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
 <p><a href="index.html">← All games</a></p><h1>Live class</h1><p id="msg" role="status"></p>
 <section id="signin" hidden><form id="auth"><input id="email" type="email" placeholder="School email" aria-label="Email" autocomplete="email" required><input id="pass" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="current-password" minlength="8" required><button>Log in</button><button type="button" id="signup">Create teacher account</button><button type="button" id="forgot">Forgot password</button></form></section>
 <section id="reset" hidden><form id="newpass"><input id="pass2" type="password" placeholder="New password" aria-label="New password" autocomplete="new-password" minlength="8" required><button>Save new password</button></form></section>
-<section id="home" hidden><p>Signed in as <b id="who"></b></p><div class="row"><button id="start">Start session</button><button id="out">Log out</button></div></section>
+<section id="home" hidden><p>Signed in as <b id="who"></b></p><div class="row"><button id="start" hidden>Start session</button><button id="out">Log out</button></div></section>
 <section id="session" hidden><p>Students open the games, press <b>Join a class</b> and enter:</p><div class="code" id="code"></div>
 <p>Keep this tab open. Results exist only in this tab and are not saved on a server.</p>
 <div class="row"><button id="csv">Download results</button><button id="end">End session</button></div><h2 id="count"></h2><div id="list"></div></section>
 <section id="files" hidden><h2>Worksheets, tests and answer keys</h2><p id="filemsg" role="status"></p>
 <p id="ownerlink" hidden><a href="owner.html">Owner page</a> <b id="waiting"></b></p>
-<form id="ask" hidden><p style="margin:0">To open the files, ask the site owner for access.</p><input id="askname" placeholder="Your name" aria-label="Your name" maxlength="80" autocomplete="name" required><input id="askschool" placeholder="Your school" aria-label="Your school" maxlength="120" autocomplete="organization" required><button>Ask for access</button></form>
+<form id="ask" hidden><p style="margin:0">To start live classes and open the files, ask the site owner for access.</p><input id="askname" placeholder="Your name" aria-label="Your name" maxlength="80" autocomplete="name" required><input id="askschool" placeholder="Your school" aria-label="Your school" maxlength="120" autocomplete="organization" required><button>Ask for access</button></form>
 <button id="again" hidden>Check again</button>
 <div id="fileui" hidden><p>Pick a grade. Answer keys are separate files, so don't open one while the class can see your screen.</p>
 <div class="row"><select id="grade" aria-label="Grade"></select><select id="subject" aria-label="Subject"></select><button id="guide">Live class guide</button></div><div id="filelist"></div></div></section>
@@ -27,7 +27,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
   const show = id => { ['signin', 'reset', 'home', 'session'].forEach(s => $(s).hidden = s !== id); $('files').hidden = id !== 'home' && id !== 'session'; };
   const cfg = window.LIVE_CONFIG || {};
   if (!cfg.url || !cfg.key) return say('Live classes are not set up yet.');
-  let client, user, channel, state = null, online = new Set();
+  let client, user, channel, state = null, online = new Set(), notice = '';
   try { client = await window.liveClient(); } catch (e) { return say('Could not load. Check your connection and refresh.'); }
   try { state = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
   const save = () => { try { state ? sessionStorage.setItem(KEY, JSON.stringify(state)) : sessionStorage.removeItem(KEY); } catch (e) { say('This browser could not keep a copy. Do not refresh.'); } };
@@ -58,15 +58,15 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
       d.append(el('h3', x.title), el('p', `${x.subject} ${x.kind.toLowerCase()}`), row); return d;
     }) : [el('p', 'Nothing for this grade and subject yet.')]));
   }
-  function clearFiles() { filesFor = null; items = []; Object.keys(packs).forEach(k => delete packs[k]); ['fileui', 'ask', 'again', 'ownerlink'].forEach(i => $(i).hidden = true); $('filelist').replaceChildren(); $('filemsg').textContent = ''; }
+  function clearFiles() { filesFor = null; items = []; Object.keys(packs).forEach(k => delete packs[k]); ['fileui', 'ask', 'again', 'ownerlink', 'start'].forEach(i => $(i).hidden = true); $('filelist').replaceChildren(); $('filemsg').textContent = ''; }
   // Not approved yet: show the request form, or say where the request stands.
   async function showRequest(me) {
     const { data, error } = await client.from('teacher_requests').select('declined').eq('user_id', me).maybeSingle();
     if (!user || user.id !== me) return;
-    $('filemsg').textContent = error ? 'Your account is not approved for files yet. Refresh the page to try again. Live classes still work.'
-      : !data ? 'Your account is not approved for files yet. Live classes still work.'
-      : data.declined ? 'Your request was not approved. Talk to the site owner if you think this is a mistake. Live classes still work.'
-      : 'Your request is waiting for the site owner. Live classes still work.';
+    $('filemsg').textContent = error ? 'Your account is not approved yet. Refresh the page to try again.'
+      : !data ? 'Your account is not approved yet.'
+      : data.declined ? 'Your request was not approved. Talk to the site owner if you think this is a mistake.'
+      : 'Your request is waiting for the site owner.';
     $('ask').hidden = !!(error || data); $('again').hidden = !data || data.declined;
   }
   $('ask').onsubmit = async e => {
@@ -86,13 +86,17 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
   async function loadFiles() {
     if (filesFor === user.id) return;
     clearFiles(); const me = filesFor = user.id; $('filemsg').textContent = 'Loading files…'; ownerLink(me);
+    const access = await client.from('approved_teachers').select('email').eq('email', user.email.toLowerCase()).maybeSingle();
+    if (filesFor !== me) return;
+    if (access.error) { filesFor = null; $('again').hidden = false; return $('filemsg').textContent = 'Could not check your account. Check your connection, then press Check again.'; }
+    if (!access.data) { filesFor = null; return showRequest(me); }
+    $('start').hidden = false;
     let list = null, error;
     try { const r = await store().download('index.json'); error = r.error; if (!error) list = JSON.parse(await r.data.text()); } catch (e) { error = e; }
     if (filesFor !== me) return; // logged out or changed account while loading
     if (!list) {
       filesFor = null;
-      if (offline(error)) return $('filemsg').textContent = 'Could not load the files. Check your connection and refresh.';
-      return showRequest(me);
+      return $('filemsg').textContent = 'Could not load the files. Check your connection and refresh.';
     }
     items = list.items; $('filemsg').textContent = '';
     const options = (id, first, values, text) => $(id).replaceChildren(...[['', first], ...values.map(v => [v, text(v)])].map(([v, t]) => { const o = el('option', t); o.value = v; return o; }));
@@ -103,6 +107,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
   $('grade').onchange = $('subject').onchange = drawFiles;
 
   function render() {
+    if (!state) return; // the class just ended
     const students = Object.values(state.students).sort((a, b) => a.name.localeCompare(b.name));
     $('count').textContent = `${students.length} student${students.length === 1 ? '' : 's'}`;
     const open = new Set([...document.querySelectorAll('details[open]')].map(d => d.dataset.id));
@@ -126,24 +131,36 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
     if (!Object.values(p.games).every(g => g && Array.isArray(g.answers) && typeof g.stars === 'object')) return;
     p.name = p.name.slice(0, 20); state.students[p.id] = p; save(); render();
   }
+  // The database accepts this only from an approved teacher. Students' pages check it before they join.
+  async function register(code) {
+    const { error } = await client.from('live_sessions').insert({ code });
+    return error && error.code !== '23505' ? error : null; // 23505: already open, for example after a refresh
+  }
+  const refused = e => e.code === '42501' ? 'Your account is not approved to run classes. Students cannot join.' : 'Could not open the class. Check your connection and try again.';
   function open() {
     show('session'); $('code').textContent = state.code; render();
     const ch = channel = client.channel('class:' + state.code, { config: { presence: { key: 'teacher' } } });
     ch.on('presence', { event: 'sync' }, () => { online = new Set(Object.keys(ch.presenceState())); render(); })
       .on('broadcast', { event: 'progress' }, receive)
       .subscribe(async status => {
-        if (status === 'SUBSCRIBED') { say(''); await ch.track({ role: 'teacher' }); ch.send({ type: 'broadcast', event: 'hello', payload: {} }); }
+        if (status === 'SUBSCRIBED') { say(notice); await ch.track({ role: 'teacher' }); ch.send({ type: 'broadcast', event: 'hello', payload: {} }); }
         else if (status !== 'CLOSED') say('Connection lost. Trying again…');
       });
   }
   async function close() {
     if (channel) { await channel.send({ type: 'broadcast', event: 'end', payload: {} }); await client.removeChannel(channel); }
+    if (state) await client.from('live_sessions').delete().eq('code', state.code);
     channel = null; state = null; save(); $('list').replaceChildren();
   }
-  $('start').onclick = () => {
+  $('start').onclick = async () => {
     const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     const code = [...crypto.getRandomValues(new Uint32Array(6))].map(n => abc[n % abc.length]).join('');
-    state = { code, owner: user.id, students: {} }; save(); open();
+    const me = user.id; $('start').disabled = true; say('Starting…');
+    await client.from('live_sessions').delete().lt('created_at', new Date(Date.now() - 432e5).toISOString()); // clear my classes older than 12 hours
+    const error = await register(code); $('start').disabled = false;
+    if (!user || user.id !== me || state) return;
+    if (error) return say(refused(error));
+    say(notice = ''); state = { code, owner: me, students: {} }; save(); open();
   };
   $('end').onclick = async () => { if (confirm('End the session? All results will be erased.')) { await close(); show('home'); } };
   $('csv').onclick = () => {
@@ -152,7 +169,7 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
     Object.values(state.students).forEach(s => Object.entries(s.games).forEach(([name, g]) => g.answers.forEach(a => rows.push([s.name, name, a.level, a.q, a.a, a.ok ? 'Right' : 'Wrong']))));
     const link = el('a'); link.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })); link.download = `class-${state.code}.csv`; link.click();
   };
-  $('out').onclick = () => client.auth.signOut();
+  $('out').onclick = async () => { if (channel) await close(); client.auth.signOut(); };
   const creds = () => ({ email: $('email').value.trim(), password: $('pass').value });
   $('auth').onsubmit = async e => { e.preventDefault(); say('Logging in…'); const { error } = await client.auth.signInWithPassword(creds()); say(error && error.message); };
   $('signup').onclick = async () => {
@@ -171,10 +188,11 @@ table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}td,th
     user = session && session.user;
     if (event === 'PASSWORD_RECOVERY') recovering = true;
     if (recovering) return show('reset');
+    if (event === 'SIGNED_OUT') say('');
     if (!user) { clearFiles(); if (channel) await close(); else { state = null; save(); } return show('signin'); }
     $('who').textContent = user.email; loadFiles();
     if (state && state.owner !== user.id) { state = null; save(); }
-    if (!state) show('home'); else if (!channel) open();
+    if (!state) show('home'); else if (!channel) { notice = ''; open(); const error = await register(state.code); if (error && state) say(notice = refused(error)); }
   }, 0));
   addEventListener('beforeunload', e => { if (state && Object.keys(state.students).length) e.preventDefault(); });
 })();
