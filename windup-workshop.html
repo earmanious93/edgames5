@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windup Workshop</title>
+<style>
+:root{--sky1:#5b2a86;--sky2:#1b1f4b;--ground:#3a2f6b;--main:#5a35b0;--soft:#efeafc;--ink:#221d3a;--mute:#5d5876;--card:#fff;--line:#d5cfe8;--good:#13693d;--goodbg:#ddf5e6;--bad:#8f3310;--badbg:#ffebdc;--fs:20px;--r:18px}
+[data-theme=ocean]{--sky1:#7fd3e6;--sky2:#0b6d92;--ground:#e3c98b;--main:#075f82;--soft:#e2f4f9;--line:#bcdce6;--ink:#10303d;--mute:#45626d}
+[data-theme=jungle]{--sky1:#d8efa8;--sky2:#6bb06a;--ground:#7a5230;--main:#2a6632;--soft:#ebf5e2;--line:#c9debb;--ink:#1d2f1c;--mute:#4f634b}
+[data-theme=castle]{--sky1:#fbd9a5;--sky2:#d9776b;--ground:#6d7f4a;--main:#93324a;--soft:#fcedea;--line:#ebcdc6;--ink:#3a1c23;--mute:#73535a}
+[data-theme=lab]{--sky1:#d5f0ea;--sky2:#8cc9c4;--ground:#34505a;--main:#0b615f;--soft:#e6f3f1;--line:#bfdad6;--ink:#14292d;--mute:#4a6267}
+[data-theme=city]{--sky1:#ffd08a;--sky2:#5d6fa8;--ground:#33395a;--main:#38488a;--soft:#eaedf8;--line:#ccd3ea;--ink:#1c223d;--mute:#535a78}
+[data-band=lower]{--fs:24px}[data-band=upper]{--fs:18px;--r:10px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--soft);color:var(--ink);font:500 var(--fs)/1.45 "Atkinson Hyperlegible",Verdana,"Trebuchet MS",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+h1,h2{line-height:1.15;margin:0;text-wrap:balance}h1{font-size:1.9em}h2{font-size:1.3em}
+p{margin:0}
+.top{display:flex;gap:8px;align-items:center;padding:10px 16px;max-width:900px;margin:auto}
+.top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool{min-height:44px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:15px}
+.scene{position:relative;height:150px;overflow:hidden;background:linear-gradient(var(--sky2),var(--sky1))}
+.scene.big{height:210px}
+.scene:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-70px;height:120px;border-radius:50% 50% 0 0/40% 40% 0 0;background:var(--ground)}
+.scene span{position:absolute;z-index:1;line-height:1}
+.deco{font-size:38px;opacity:.9}
+.hero{font-size:52px;bottom:30px;left:6%;z-index:3!important;transition:left .7s cubic-bezier(.4,1.5,.6,1)}
+.goal{font-size:48px;bottom:32px;right:5%}
+main{max-width:760px;margin:-24px auto 40px;padding:0 16px;position:relative;z-index:4}
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:24px;display:grid;gap:18px}
+.mute{color:var(--mute);font-size:.82em}
+.goalline{border-left:6px solid var(--main);padding:4px 0 4px 14px}
+.go{justify-self:start;min-height:52px;padding:10px 26px;border:0;border-radius:var(--r);background:var(--main);color:#fff;font-weight:700}
+.go:hover{filter:brightness(1.12)}.go:disabled{opacity:.45;cursor:default}
+.levels,.choices,.bins{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.opt{width:100%;min-height:56px;padding:12px 16px;text-align:left;background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);overflow-wrap:anywhere}
+.opt:hover:not(:disabled){border-color:var(--main)}.opt:active:not(:disabled){transform:translateY(2px)}
+.opt:disabled{cursor:default}
+.opt.sel{border-color:var(--main);background:var(--soft)}
+.opt.ok{border-color:var(--good);background:var(--goodbg)}.opt.no{border-color:var(--bad);background:var(--badbg)}
+.lvl{display:flex;justify-content:space-between;gap:12px;align-items:center}.lvl.next{border-color:var(--main)}
+.stars{white-space:nowrap;letter-spacing:2px;color:var(--main)}
+@media(min-width:560px){.choices.short,.bins{grid-template-columns:1fr 1fr}}
+.passage{background:var(--soft);border-radius:var(--r);padding:16px 18px;white-space:pre-line}
+.q{font-size:1.15em;font-weight:700;white-space:pre-line}
+.visual{font-size:2em;text-align:center;overflow-wrap:anywhere}.visual svg{max-width:100%;height:auto;display:block;margin:auto}
+.fb{border-radius:var(--r);padding:14px 18px;display:grid;gap:10px}.fb.ok{background:var(--goodbg);color:var(--good)}.fb.no{background:var(--badbg);color:var(--bad)}
+.fb p+p{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row input{flex:1 1 180px;min-width:0;min-height:56px;padding:8px 16px;border:2px solid var(--mute);border-radius:var(--r);background:#fff}
+.prompt{font-size:1.4em;text-align:center;padding:22px;border:3px dashed var(--main);border-radius:var(--r);font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cols>div{display:grid;gap:10px;align-content:start}.cols .opt{padding:10px 12px;font-size:.9em}
+.chip{width:auto}.slots{min-height:76px;padding:10px;border:3px dashed var(--line);border-radius:var(--r)}
+.slots .opt{width:auto}
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:3px solid var(--ink)}.bar button,.bar span{height:76px;padding:0;border:0;background:#fff;color:#fff;font-weight:700}
+.bar button+button,.bar span+span{border-left:3px solid var(--ink)}.bar .sel{background:var(--main)}.bar .want{background:repeating-linear-gradient(45deg,var(--good) 0 8px,#2f8a57 8px 16px)}
+.cuts{display:grid;gap:8px}.cuts .bar span{height:46px;display:grid;place-items:center;color:var(--ink);font-weight:700;font-size:.85em;overflow:hidden}.cuts .bar .new{border-left-style:dashed}.cuts .tint{background:var(--line)}.cuts .bar .want{color:#fff}
+.cutter{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.cutter button{width:56px;height:56px;padding:0;border:3px solid var(--main);border-radius:50%;background:#fff;color:var(--main);font-size:1.6em;font-weight:700;line-height:1}.cutter button:disabled{opacity:.4}
+.plot{display:grid;grid-template-columns:22px repeat(var(--n),minmax(0,1fr));align-items:center;justify-items:center;width:100%;max-width:440px;margin:0 auto}.plot>span{font-weight:700;font-size:.85em}.plot>.ax{grid-column:1/-1}.plot>.ax:first-child{justify-self:start}@media(max-width:480px){.plot{width:calc(100% + 24px);margin:0 -12px}.plot>span:not(.ax){font-size:.72em}}
+.plot button{--v:var(--line);--h:var(--line);width:100%;height:auto;aspect-ratio:1;min-width:0;min-height:0;padding:0;border:0;border-radius:0;position:relative;background:linear-gradient(var(--v),var(--v)) center/2px 100% no-repeat,linear-gradient(var(--h),var(--h)) center/100% 2px no-repeat,#fff}.plot .yax{--v:var(--ink)}.plot .xax{--h:var(--ink)}
+.plot button::after{content:'';position:absolute;inset:24%;border-radius:50%}.plot .has::after{background:var(--ink)}.plot .sel::after{background:var(--main)}.plot .want::after{background:var(--good);inset:14%}.plot button b{position:absolute;right:0;top:-14%;font-size:.8em;color:var(--ink);z-index:1}.plot button:focus-visible{outline-offset:-3px;z-index:2}
+.area{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:3px;padding:3px;background:var(--ink);width:100%;max-width:460px;margin:0 auto}.area button{height:54px;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:#fff}.area.hund{gap:1px;max-width:400px}.area.hund button{height:auto;aspect-ratio:1}
+.area .sel{background:var(--main)}.area .want{background:repeating-linear-gradient(45deg,var(--good) 0 8px,#2f8a57 8px 16px)}.area button:focus-visible{outline-offset:-5px;z-index:1}.area .sel:focus-visible{outline-color:#fff}
+.nline{display:flex;position:relative}.nline:before{content:"";position:absolute;top:36px;height:4px;background:var(--ink);left:calc(50%/var(--n));right:calc(50%/var(--n))}
+.nline button{flex:1;min-width:0;height:92px;padding:0;border:0;background:none;position:relative;font-weight:700}
+.nline button:before{content:"";position:absolute;left:calc(50% - 2px);top:26px;width:4px;height:24px;background:var(--ink)}.nline .whole:before{top:18px;height:40px}
+.nline button:after{content:"";position:absolute;left:calc(50% - 13px);top:25px;width:26px;height:26px;border-radius:50%}
+.nline button:hover:not(:disabled):after{border:3px solid var(--main)}.nline .start:after{background:#fff;border:4px solid var(--ink)}.nline .sel:after{background:var(--main);border:3px solid #fff;box-shadow:0 0 0 2px var(--ink)}
+.nline .want:after{background:var(--good);border:3px solid #fff;box-shadow:0 0 0 2px var(--ink)}.nline span{position:absolute;left:0;right:0;bottom:2px}
+.bar button:focus-visible,.nline button:focus-visible{outline-offset:-4px;z-index:1}.bar .sel:focus-visible{outline-color:#fff}
+.pop{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:10px 0}
+.bub{min-width:104px;min-height:104px;padding:12px;border-radius:52px;border:3px solid var(--main);background:radial-gradient(circle at 32% 26%,#fff 0 12%,var(--soft) 40%);font-weight:700;animation:bob 3.4s ease-in-out infinite alternate}
+.bub.ok{animation:none;background:var(--goodbg);border-color:var(--good)}.bub.no{animation:none;background:var(--badbg);border-color:var(--bad)}
+@keyframes bob{from{transform:translateY(-7px)}to{transform:translateY(8px)}}
+.stick{position:sticky;bottom:8px;z-index:2}
+.miss{display:grid;gap:10px;margin:0;padding-left:1.2em}
+@media(max-width:480px){.card{padding:18px}.cols{gap:8px}.scene{height:120px}.scene.big{height:160px}.top b{font-size:16px}.top:has(#home:not([hidden])) b{visibility:hidden}.deco{font-size:26px}.hero{font-size:44px}.goal{font-size:40px}.tool{padding:4px 9px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.top,.scene,.go{display:none}main{margin:0}.card{border:0}}
+</style>
+</head>
+<body>
+<style>.back{max-width:900px;margin:auto;padding:8px 16px 0}.back a{display:inline-block;padding:8px 0;color:var(--main);font-size:16px;font-weight:700}@media print{.back{display:none}}</style><nav class="back"><a href="index.html#grade-4">← Grade 4 games</a></nav><div class="top"><b id="ttl"></b><button class="tool" id="home">Levels</button><button class="tool" id="read" aria-pressed="false"></button><button class="tool" id="snd" aria-pressed="true"></button></div>
+<div class="scene big" id="scene" aria-hidden="true"></div>
+<main id="app" tabindex="-1" style="outline:none"></main>
+<noscript>This game needs JavaScript turned on.</noscript>
+<script id="game" type="application/json">{"title": "Windup Workshop", "grade": 4, "subject": "Science", "goal": "I can explain how energy moves from place to place and changes form.", "theme": "lab", "story": "The toy parade starts tonight, but nothing in the Windup Workshop will move! Follow the energy to get every toy rolling.", "win": "The drums boom, the lights glow and the parade rolls down the street. You followed the energy!", "levels": [{"type": "sort", "title": "What is the job?", "ask": 8, "intro": "Energy makes things move, glow, sound or warm up. Read the job. Which kind of energy does it need to give out?", "bins": ["Motion", "Light", "Sound", "Heat"], "items": [{"text": "A fan spins its blades", "bin": "Motion", "why": "Spinning blades are moving. Anything that moves has energy of motion."}, {"text": "A windup robot walks across a shelf", "bin": "Motion", "why": "The robot changes place, so its job is to move."}, {"text": "A toy train rolls around a track", "bin": "Motion", "why": "The train is moving, so it has energy of motion."}, {"text": "A flashlight helps you see a dark path", "bin": "Light", "why": "You see the path when light bounces off it to your eyes."}, {"text": "A lighthouse shows ships where the shore is", "bin": "Light", "why": "Sailors see the bright beam. Its job is to give out light."}, {"text": "A doorbell lets you know a friend is here", "bin": "Sound", "why": "You hear a doorbell. Its job is to make sound."}, {"text": "A drum keeps the beat for a parade", "bin": "Sound", "why": "The drum skin shakes and sends out sound that marchers can hear."}, {"text": "A whistle calls a team back to the coach", "bin": "Sound", "why": "The players hear the whistle, so its job is to make sound."}, {"text": "A toaster browns a slice of bread", "bin": "Heat", "why": "A toaster may glow, but it is heat that toasts the bread."}, {"text": "An iron smooths a wrinkled shirt", "bin": "Heat", "why": "You do push an iron, but it is the heat that helps the wrinkles relax."}]}, {"type": "pop", "title": "Power up the car", "rule": "Pop every change that makes the toy car go faster", "intro": "The faster an object moves, the more energy of motion it has. Think about the same toy car each time.", "items": [{"text": "Push it harder", "ok": true}, {"text": "Wind its spring tighter", "ok": true}, {"text": "Start it higher on a ramp", "ok": true}, {"text": "Swap a weak battery for a fresh one", "ok": true}, {"text": "Make the ramp steeper", "ok": true}, {"text": "Paint it bright red", "ok": false, "why": "A new color does not give the car any energy of motion."}, {"text": "Start it lower on a ramp", "ok": false, "why": "A lower start gives the car less speed at the bottom."}, {"text": "Give it a softer push", "ok": false, "why": "A softer push passes less energy to the car."}, {"text": "Wind its spring only halfway", "ok": false, "why": "A spring that is wound less stores less energy."}, {"text": "Roll it over thick carpet", "ok": false, "why": "Carpet rubs on the wheels, so the car slows down sooner."}]}, {"type": "order", "title": "Follow the energy", "intro": "Energy can pass from one thing to the next. Put each chain in order from first to last.", "items": [{"q": "How does a windup mouse run?", "steps": ["Your hand turns the key", "The spring inside gets tight", "You let go of the key", "The spring unwinds and turns the wheels", "The mouse runs across the floor"], "hint": "The spring has to store energy before it can give any away.", "why": "Energy goes from your hand to the spring. The spring stores it, then passes it to the wheels."}, {"q": "How does a flashlight make a bright spot on a wall?", "steps": ["You press the switch", "Electric current flows from the battery", "The bulb lights up", "Light travels across the room", "A bright spot shows on the wall"], "hint": "What must reach the bulb before it can glow?", "why": "The battery stores energy. Current carries it to the bulb, and light carries it to the wall."}, {"q": "How does sunlight make a ribbon flutter?", "steps": ["Sunlight hits a solar panel", "The panel makes electric current", "The current runs a motor", "The motor spins the fan blades", "Moving air flutters the ribbon"], "hint": "Start with the sun. Then ask what each part passes on.", "why": "Light energy changes to electric energy, then to motion. The moving air carries energy to the ribbon."}, {"q": "How does a marble on a ramp make a sound you can hear?", "steps": ["You let go of the marble at the top", "The marble speeds up as it rolls down", "The marble hits a bell", "The bell shakes back and forth", "Sound travels through the air to your ear"], "hint": "What does a bell have to do to make a sound?", "why": "The marble passes energy to the bell. The shaking bell sends out energy as sound."}]}, {"type": "choose", "title": "Crash test", "ask": 5, "intro": "When things bump, energy can move from one to the other. Use the clues to explain each crash.", "items": [{"q": "What pattern does the chart show?", "passage": "Mei let the same marble roll down a ramp into a paper cup. She changed only the height of the start. The chart shows each height and how many centimeters the cup slid.", "visual": {"bars": {"10 cm": 8, "20 cm": 16, "30 cm": 24}}, "choices": ["A higher start made the cup slide farther", "A higher start made the cup stop sooner", "The cup slid the same distance each time", "The marble got heavier on each new try"], "answer": "A higher start made the cup slide farther", "hint": "Look at the bars from left to right. How do they change?", "why": "The cup slid 8, then 16, then 24 centimeters. Each higher start sent it farther."}, {"q": "Mei will try a start that is 40 cm high. What is the best prediction for the cup?", "passage": "Mei let the same marble roll down a ramp into a paper cup. She changed only the height of the start. The chart shows each height and how many centimeters the cup slid.", "visual": {"bars": {"10 cm": 8, "20 cm": 16, "30 cm": 24}}, "choices": ["It will slide about 32 cm", "It will slide about 24 cm", "It will slide about 40 cm", "It will slide about 16 cm"], "answer": "It will slide about 32 cm", "hint": "How much farther did the cup slide each time the start went up 10 cm?", "why": "The cup slid 8 cm farther for each step up. The next step is 24 + 8 = 32."}, {"q": "Why did the cup slide farther when the marble started higher?", "passage": "Mei let the same marble roll down a ramp into a paper cup. She changed only the height of the start. The chart shows each height and how many centimeters the cup slid.", "choices": ["The marble was moving faster when it hit the cup", "The marble was heavier at the top of the ramp", "The cup was lighter after each of the tries", "The cup stored more energy before the crash"], "answer": "The marble was moving faster when it hit the cup", "hint": "It was the same marble and the same cup. What was different when they met?", "why": "A longer trip down gave the marble more speed. A faster marble has more energy to pass to the cup."}, {"q": "Mei used the same marble and the same cup every time. Why was that a good idea?", "choices": ["Only the height could change the result", "The marble would learn the path down", "It made the cup slide the same distance", "It kept the marble from losing any energy"], "answer": "Only the height could change the result", "hint": "Suppose she changed the marble and the height. Could she tell which one mattered?", "why": "In a fair test, you change one thing. Then you know what caused the result."}, {"q": "A rolling ball hits a ball that is sitting still. The first ball slows down and the second one rolls. What happened?", "choices": ["Energy passed from the first ball to the second", "The second ball made new energy by itself", "The first ball's energy was destroyed in the crash", "Energy passed from the second ball to the first"], "answer": "Energy passed from the first ball to the second", "hint": "Which ball lost speed, and which ball gained it?", "why": "The first ball slowed because it gave away some energy. The second ball got that energy and moved."}, {"q": "Two toy cars crash with a loud bang. Where did the energy for the sound come from?", "choices": ["The motion of the two cars", "The quiet air in the room", "The floor under the cars", "Nowhere, because sound has no energy"], "answer": "The motion of the two cars", "hint": "What had energy just before the bang?", "why": "The cars had energy of motion. The crash made them shake the air, and that carried some energy off as sound."}, {"q": "Two toy trains are exactly alike. The blue one crosses a table in 4 seconds. The red one takes 8 seconds. Which has more energy of motion?", "choices": ["The blue train", "The red train", "They have the same amount"], "answer": "The blue train", "hint": "Which train is moving faster?", "why": "The blue train covers the same distance in less time, so it is faster. Faster means more energy of motion."}]}, {"type": "choose", "title": "Save the parade", "ask": 6, "intro": "Energy is not used up. It moves to new places or changes form. Find out where it went and fix each float.", "items": [{"q": "A float rolls along, slows down and stops. What happened to its energy of motion?", "choices": ["It was used up, so now it is gone", "It spread into the floor and air, mostly as heat", "It turned into extra weight inside the float", "It went back to the person who gave it the first push"], "answer": "It spread into the floor and air, mostly as heat", "hint": "Rub your hands together fast. What do you feel?", "why": "The wheels rub as they roll, and rubbing makes heat. The energy spread out, but it did not vanish."}, {"q": "An old light bulb on a float glows and feels hot. What did its electric energy change into?", "choices": ["Light and heat", "Only light, since bulbs are made to glow", "Only heat, since it feels hot", "Light and sound"], "answer": "Light and heat", "hint": "Use both clues: what you see and what you feel.", "why": "The glow is light and the warmth is heat. One kind of energy can change into more than one kind."}, {"q": "Someone bangs a big drum. Grains of rice on a small drum close by start to jump. Why?", "choices": ["Sound carried energy through the air to the rice", "The big drum was pulling on the rice like a magnet", "The rice was storing sound from an earlier song", "The small drum made its own energy to join in"], "answer": "Sound carried energy through the air to the rice", "hint": "Nothing touched the small drum but air. What was moving through the air?", "why": "The big drum shook the air. That shaking reached the small drum and made its skin and the rice move."}, {"q": "One float needs a light, but it has no battery and no plug. Which part could power the bulb?", "choices": ["A much longer wire", "A switch that is much easier to press down", "A hand crank that turns a generator", "A second bulb beside the first"], "answer": "A hand crank that turns a generator", "hint": "Wires, switches and bulbs need energy from somewhere. Which choice brings some in?", "why": "Your arm gives energy to the crank. The generator changes that motion into electric energy for the bulb."}, {"q": "A cold metal spoon sits in hot cocoa. Soon the handle feels warm. What happened?", "choices": ["Cold moved out of the spoon into the cocoa", "Heat moved from the cocoa into the spoon", "The metal made its own heat to match", "The cocoa pushed its steam inside the metal"], "answer": "Heat moved from the cocoa into the spoon", "hint": "Heat moves between warm things and cool things. Which way does it go?", "why": "Heat moves from warmer things to cooler things. Cold is not a thing that flows."}, {"q": "A robot's battery is dead after a long day of marching. Where is the energy it had this morning?", "choices": ["Still in the battery, but asleep", "Nowhere, because the motor destroyed it", "Spread out in the floor and the air around it", "Back in the store that sold the battery"], "answer": "Spread out in the floor and the air around it", "hint": "The robot moved, buzzed and got warm. Where did all of that go?", "why": "The stored energy changed to motion, sound and heat. Those spread into the floor and the air around it."}, {"q": "Which machine changes motion into electric energy?", "choices": ["An electric fan", "A wind turbine", "A bread toaster", "A battery flashlight"], "answer": "A wind turbine", "hint": "Ask what goes in and what comes out. You need motion going in.", "why": "Wind spins the blades, and a generator makes electric energy. A fan does the opposite."}, {"q": "A solar float runs well in the sun. It stops when a thick tarp covers its panel. Why?", "choices": ["The tarp soaked up the electric current from the wires", "The wheels used up all the energy in the sun", "Light could not reach the panel to make current", "The panel works only when it is hot"], "answer": "Light could not reach the panel to make current", "hint": "What does a solar panel need to take in?", "why": "A solar panel changes light into electric energy. With no light coming in, no current goes to the motor."}]}]}</script>
+<script>
+(() => {
+const G = JSON.parse(document.getElementById('game').textContent);
+const $ = id => document.getElementById(id), app = $('app');
+const band = G.grade <= 2 ? 'lower' : G.grade <= 5 ? 'middle' : 'upper';
+const T = {space:['🚀','🪐',['⭐','✨','🌙','⭐']],ocean:['🐠','🏝️',['🫧','🐚','🫧','🪸']],jungle:['🦕','🥚',['🌴','🌿','🌴','🦋']],
+  castle:['🐉','🏰',['☁️','🌳','☁️','🌳']],lab:['🔬','🧬',['⚗️','🧪','🧫','🧲']],city:['🚲','🏙️',['☁️','🌳','☁️','🚦']]}[G.theme] ||
+  ['🚀','🪐',['⭐','✨','🌙','⭐']];
+document.documentElement.dataset.theme = G.theme; document.documentElement.dataset.band = band;
+document.documentElement.lang = G.lang || 'en-US';
+$('ttl').textContent = G.title;
+
+/* ---------- helpers ---------- */
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const mixed = a => { let s = shuffle(a), n = 0; while (same(s, a) && n++ < 20) s = shuffle(a); return s; };
+const norm = s => String(s).normalize('NFC').trim().toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\u2212/g, '-').replace(/\s+/g, ' ').replace(/ ?\/ ?/g, '/').replace(/(\d),(?=\d{3}(\D|$))/g, '$1').replace(/\.$/, '');
+const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+const praise = () => ['Yes!', 'You got it!', 'Correct!', 'That works!'][Math.floor(Math.random() * 4)];
+
+/* ---------- saved stars (this device only) ---------- */
+const KEY = 'edugame:' + G.title; let best = {};
+try { best = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(best)); } catch (e) {} };
+
+/* ---------- sound and read-aloud ---------- */
+let sound = true, reading = false, ac;
+function beep(ok) {
+  if (!sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    (ok ? [523, 784] : [260]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .1;
+      o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .22);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .24); });
+  } catch (e) {}
+}
+const canSpeak = 'speechSynthesis' in window; let lastSaid = ['', ''];
+function say(text, lang) {
+  lastSaid = [text, lang]; if (!reading || !canSpeak) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang || G.lang || 'en-US'; u.rate = band === 'lower' ? .85 : .95; speechSynthesis.speak(u);
+}
+const tools = () => { $('read').textContent = reading ? 'Read aloud: on' : 'Read aloud'; $('read').setAttribute('aria-pressed', reading);
+  $('snd').textContent = sound ? 'Sound: on' : 'Sound: off'; $('snd').setAttribute('aria-pressed', sound); };
+$('read').hidden = !canSpeak;
+$('read').onclick = () => { reading = !reading; tools(); reading ? say(...lastSaid) : speechSynthesis.cancel(); };
+$('snd').onclick = () => { sound = !sound; tools(); };
+$('home').onclick = () => home(); tools();
+
+/* ---------- scene ---------- */
+const scene = $('scene'); let hero;
+(() => { T[2].forEach((d, i) => { const s = el('span', 'deco', d); s.style.left = 15 + i * 18 + '%'; s.style.top = [16, 40, 10, 34][i] + '%'; scene.append(s); });
+  scene.append(el('span', 'goal', T[1])); hero = el('span', 'hero', T[0]); scene.append(hero); })();
+const move = p => hero.style.left = 6 + 70 * Math.max(0, Math.min(1, p)) + '%';
+
+function screen(big, ...kids) { scene.classList.toggle('big', big); $('home').hidden = big === 'home';
+  const c = el('div', 'card'); c.append(...kids.filter(Boolean)); app.replaceChildren(c); app.focus({ preventScroll: true }); window.scrollTo(0, 0); return c; }
+
+/* ---------- drawings ---------- */
+// A box of unit cubes: l along the right front, w along the left front, h layers. `room` keeps space for more layers so cubes never change size.
+function cubes(l, w, h, room = h, u = 36) {
+  const c = u * .866, P = (x, y, z) => `${(4 + (w + x - y) * c).toFixed(1)},${(4 + (room - z) * u + (x + y) * u / 2).toFixed(1)}`; let s = '';
+  const face = (o, ...p) => { s += `<polygon points="${p.join(' ')}" fill="var(--main)" fill-opacity="${o}" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`; };
+  for (let x = 0; x < l; x++) for (let y = 0; y < w; y++) face(.12, P(x, y, h), P(x + 1, y, h), P(x + 1, y + 1, h), P(x, y + 1, h));
+  for (let z = 0; z < h; z++) { for (let x = 0; x < l; x++) face(.35, P(x, w, z), P(x + 1, w, z), P(x + 1, w, z + 1), P(x, w, z + 1)); for (let y = 0; y < w; y++) face(.62, P(l, y, z), P(l, y + 1, z), P(l, y + 1, z + 1), P(l, y, z + 1)); }
+  return { s, w: Math.ceil((l + w) * c + 8), h: Math.ceil((l + w) * u / 2 + room * u + 8) };
+}
+function visual(v) {
+  const box = el('div', 'visual'); if (typeof v === 'string') { box.textContent = v; return box; }
+  const M = 'var(--main)', L = 'var(--ink)'; let w = 320, h = 90, s = '', alt = '';
+  const esc = t => String(t).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+  const txt = (x, y, t, z = 16) => `<text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" fill="${L}">${esc(t)}</text>`;
+  if (v.fraction) { const [n, d] = v.fraction; for (let i = 0; i < d; i++) s += `<rect x="${4 + i * 312 / d}" y="12" width="${312 / d}" height="62" fill="${i < n ? M : '#fff'}" stroke="${L}" stroke-width="3"/>`; alt = `A bar cut into ${d} equal parts with ${n} shaded`; }
+  else if (v.fractions) { h = v.fractions.length * 62; v.fractions.forEach(([n, d], r) => { for (let i = 0; i < d; i++) s += `<rect x="${4 + i * 312 / d}" y="${r * 62 + 5}" width="${312 / d}" height="46" fill="${i < n ? M : '#fff'}" stroke="${L}" stroke-width="3"/>`; }); alt = v.fractions.map(([n, d], r) => `Bar ${r + 1} is cut into ${d} equal parts with ${n} shaded.`).join(' '); }
+  else if (v.area) { const [a, R, b, C] = v.area; if (R === 10 && C === 10) w = 200; const W = (w - 8) / C, H = 192 / R; h = 200;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const n = (r < a) + (c < b); s += `<rect x="${4 + c * W}" y="${4 + r * H}" width="${W}" height="${H}" fill="${n ? M : '#fff'}" fill-opacity="${n === 1 ? .22 : 1}" stroke="${L}" stroke-width="3"/>`; }
+    alt = `A grid with ${R} rows and ${C} columns. ${a} of the rows and ${b} of the columns are shaded. The boxes where they cross are darkest.`; }
+  else if (v.cubes) { const [l, d, t] = v.cubes; ({ s, w, h } = cubes(l, d, t)); alt = `A box built from unit cubes. It is ${l} cubes long, ${d} cubes wide and ${t} cube${t > 1 ? 's' : ''} tall.`; }
+  else if (v.points) { const [z, pts] = v.points, [o, n] = span(z), u = 32, X = x => 30 + (x - o) * u, Y = y => 18 + (n - y) * u; w = X(n) + 30; h = Y(o) + 28;
+    for (let k = o; k <= n; k++) { const c = k ? 'var(--line)' : L, t = k ? 2 : 4; s += `<line x1="${X(k)}" y1="${Y(n)}" x2="${X(k)}" y2="${Y(o)}" stroke="${c}" stroke-width="${t}"/><line x1="${X(o)}" y1="${Y(k)}" x2="${X(n)}" y2="${Y(k)}" stroke="${c}" stroke-width="${t}"/>` + txt(X(k), Y(o) + 22, minus(k), 15) + (k || o ? txt(13, Y(k) + 5, minus(k), 15) : ''); }
+    if (o) s += `<line x1="${X(0)}" y1="${Y(n)}" x2="${X(0)}" y2="${Y(o)}" stroke="${L}" stroke-width="4"/><line x1="${X(o)}" y1="${Y(0)}" x2="${X(n)}" y2="${Y(0)}" stroke="${L}" stroke-width="4"/>`;
+    s += txt(X(n) + 18, Y(0) + 5, 'x', 17) + txt(X(0), 12, 'y', 17); pts.forEach(([t, x, y]) => { s += `<circle cx="${X(x)}" cy="${Y(y)}" r="8" fill="${M}"/><text x="${X(x) + 10}" y="${Y(y) - 8}" font-size="18" font-weight="700" fill="${L}" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(t)}</text>`; });
+    alt = `A coordinate grid from ${o} to ${n}. ` + pts.map(([t, x, y]) => o || !t ? `Point ${t ? t + ' ' : ''}at (${x}, ${y}).` : `Point ${t} is ${x} right and ${y} up.`).join(' '); }
+  else if (v.fractionline) { const [W, p, n] = v.fractionline, T = W * p, X = k => 20 + 440 * k / T; w = 480; h = 84; s = `<line x1="20" y1="38" x2="460" y2="38" stroke="${L}" stroke-width="4"/>`;
+    for (let k = 0; k <= T; k++) { const y = k % p ? 11 : 19; s += `<line x1="${X(k)}" y1="${38 - y}" x2="${X(k)}" y2="${38 + y}" stroke="${L}" stroke-width="3"/>`; if (k % p === 0) s += txt(X(k), 78, k / p, 20); }
+    s += `<circle cx="${X(n)}" cy="38" r="11" fill="${M}"/>`; alt = `Number line from 0 to ${W}. Each whole is split into ${p} equal parts. The point is ${n} marks after 0.`; }
+  else if (v.array) { const [r, c] = v.array; w = c * 34 + 8; h = r * 34 + 8; for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) s += `<circle cx="${21 + j * 34}" cy="${21 + i * 34}" r="12" fill="${M}"/>`; alt = `${r} rows of ${c} dots`; }
+  else if (v.clock) { const [H, m] = v.clock.split(':').map(Number); w = h = 220; s = `<circle cx="110" cy="110" r="102" fill="#fff" stroke="${L}" stroke-width="5"/>`;
+    for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30, k = i % 5 ? 96 : 92; s += `<line x1="${110 + 100 * Math.sin(a)}" y1="${110 - 100 * Math.cos(a)}" x2="${110 + k * Math.sin(a)}" y2="${110 - k * Math.cos(a)}" stroke="${L}" stroke-width="2"/>`; }
+    for (let i = 1; i <= 12; i++) { const a = i * Math.PI / 6; s += txt(110 + 78 * Math.sin(a), 117 - 78 * Math.cos(a), i, 20); }
+    const hand = (a, l, k, c) => `<line x1="110" y1="110" x2="${110 + l * Math.sin(a)}" y2="${110 - l * Math.cos(a)}" stroke="${c}" stroke-width="${k}" stroke-linecap="round"/>`;
+    s += hand((H % 12 + m / 60) * Math.PI / 6, 42, 9, L) + hand(m * Math.PI / 30, 66, 5, M); alt = `A clock. The short hand is ${m ? 'past' : 'on'} ${H}. The long hand is on ${m % 5 ? 'minute mark ' + m : m / 5 || 12}.`; }
+  else if (v.numberline) { const [a, b, p] = v.numberline, n = b - a, st = Math.max(1, Math.ceil(n / 10)), X = q => 20 + 440 * (q - a) / n; w = 480; h = 80; s = `<line x1="14" y1="38" x2="466" y2="38" stroke="${L}" stroke-width="3"/>`;
+    for (let q = a; q <= b; q += st) s += `<line x1="${X(q)}" y1="29" x2="${X(q)}" y2="47" stroke="${L}" stroke-width="2"/>` + txt(X(q), 68, q, 17); s += `<circle cx="${X(p)}" cy="38" r="10" fill="${M}"/>`; alt = `Number line from ${a} to ${b} with a point at ${p}`; }
+  else if (v.bars) { const e = Object.entries(v.bars), mx = Math.max(...e.map(x => x[1]), 1); w = Math.max(240, e.length * 74); h = 200; e.forEach(([k, n], i) => { const bw = w / e.length, bh = 130 * n / mx; s += `<rect x="${i * bw + bw * .2}" y="${168 - bh}" width="${bw * .6}" height="${bh}" fill="${M}"/>` + txt((i + .5) * bw, 160 - bh, n) + txt((i + .5) * bw, 190, k, 15); });
+    s += `<line x1="0" y1="168" x2="${w}" y2="168" stroke="${L}" stroke-width="3"/>`; alt = 'Bar chart: ' + e.map(x => x.join(' ')).join(', '); }
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" role="img" aria-label="${esc(alt)}">${s}</svg>`; return box;
+}
+
+/* ---------- generated arithmetic ---------- */
+function generate(g, n) {
+  const pool = [], span = r => Array.from({ length: r[1] - r[0] + 1 }, (_, i) => r[0] + i);
+  for (const a of span(g.a)) for (const b of span(g.b)) {
+    if (g.op === 'add') pool.push({ q: `${a} + ${b} = ?`, answer: '' + (a + b), hint: `Start at ${Math.max(a, b)} and count on ${Math.min(a, b)}. Making a ten can help.`, why: `${a} + ${b} = ${a + b}. Check: ${a + b} − ${b} = ${a}.` });
+    if (g.op === 'subtract' && a >= b) pool.push({ q: `${a} − ${b} = ?`, answer: '' + (a - b), hint: `Think: ${b} plus what number makes ${a}?`, why: `${b} + ${a - b} = ${a}, so ${a} − ${b} = ${a - b}.` });
+    if (g.op === 'multiply') pool.push({ q: `${a} × ${b} = ?`, answer: '' + a * b, hint: b > 1 ? `Start from ${a} × ${b - 1} = ${a * (b - 1)}. Then add one more ${a}.` : `How many are in ${b} group${b === 1 ? '' : 's'} of ${a}?`, why: `${a} × ${b} means ${a} groups of ${b}. That makes ${a * b}.` });
+    if (g.op === 'divide' && b) pool.push({ q: `${a * b} ÷ ${b} = ?`, answer: '' + a, hint: `Think: ${b} times what number makes ${a * b}?`, why: `${b} × ${a} = ${a * b}, so ${a * b} ÷ ${b} = ${a}.` });
+  }
+  return shuffle(pool).slice(0, n || 8);
+}
+
+/* ---------- screens ---------- */
+function home() {
+  move(G.levels.filter((_, i) => best[i]).length / G.levels.length);
+  const list = el('ul', 'levels'), next = G.levels.findIndex((_, i) => !best[i]);
+  G.levels.forEach((L, i) => { const li = el('li'), b = btn('opt lvl' + (i === next ? ' next' : ''), null, () => intro(i));
+    const s = el('span', 'stars', starText(best[i] || 0)); s.setAttribute('aria-label', (best[i] || 0) + ' of 3 stars'); b.append(el('span', '', `${i + 1}. ${L.title}`), s); li.append(b); list.append(li); });
+  screen('home', el('h1', '', G.title), el('p', '', G.story), el('p', 'goalline', G.goal),
+    btn('go', next < 0 ? 'Play again' : next ? 'Keep going' : 'Start', () => intro(Math.max(0, next))), list, el('p', 'mute', `Grade ${G.grade} ${G.subject}. Stars are saved only on this device.`));
+  say(`${G.title}. ${G.story}`);
+}
+const HOW = { choose: 'Pick the best answer.', type: 'Type your answer.', sort: 'Put each card in the right group.', match: 'Tap one card on the left. Then tap its match on the right.', order: 'Tap the cards in the right order.', pop: 'Pop the bubbles that fit the rule.', place: 'Tap to show your answer. Then press Check.' };
+const how = L => L.type === 'place' && L.items[0].plot ? 'Tap the place where the two lines cross. Then press Check.' : L.type === 'place' && L.items[0].stack ? 'Press + or − to add or take away a layer. Then press Check.' : L.type === 'place' && L.items[0].cut ? 'Press + or − to choose how many pieces to cut. Then press Check.' : L.type === 'place' && L.items[0].grid ? 'Tap a box to shade from the top left corner to that box. Then press Check.' : HOW[L.type];
+function intro(i) {
+  const L = G.levels[i]; window.liveLevel?.(i); move(0); const line = L.intro || '';
+  screen(false, el('p', 'mute', `Level ${i + 1} of ${G.levels.length}`), el('h2', '', L.title), line && el('p', '', line), el('p', 'goalline', L.type === 'pop' ? L.rule + '.' : how(L)), btn('go', "Let's go", () => play(i)));
+  say(`${L.title}. ${line} ${L.type === 'pop' ? L.rule : how(L)}`);
+}
+function done(i, right, total, missed) {
+  window.liveDone?.(i, right, total);
+  const p = total ? right / total : 1, st = p >= .9 ? 3 : p >= .7 ? 2 : 1, last = i === G.levels.length - 1; best[i] = Math.max(best[i] || 0, st); save(); move(1); beep(true);
+  const all = G.levels.every((_, k) => best[k]); const s = el('p', 'stars', starText(st)); s.style.fontSize = '2em'; s.setAttribute('aria-label', st + ' of 3 stars');
+  const kids = [el('h2', '', all && last ? 'Mission complete!' : 'Level complete!'), s, el('p', '', `${right} of ${total} right on the first try.`)];
+  if (all && last) kids.push(el('p', 'goalline', G.win));
+  if (missed.length) { const ul = el('ul', 'miss'); missed.forEach(m => ul.append(el('li', '', m))); kids.push(el('h2', '', 'Look at these again'), ul); }
+  const r = el('div', 'row'); if (!last) r.append(btn('go', 'Next level', () => intro(i + 1))); else r.append(btn('go', 'See all levels', home));
+  r.append(btn('tool', 'Play this level again', () => intro(i)), btn('tool', 'Print', () => print())); kids.push(r); screen(false, ...kids);
+  say(`${kids[0].textContent} ${right} of ${total} right on the first try. ${all && last ? G.win : ''}`);
+}
+function feedback(box, ok, head, body, next) {
+  const f = el('div', 'fb ' + (ok ? 'ok' : 'no')); f.append(el('p', '', head)); f.firstChild.style.fontWeight = 700; if (body) f.append(el('p', '', body));
+  box.replaceChildren(f); if (next) { const b = btn('go', 'Next', next); f.append(b); b.focus({ preventScroll: true }); }
+  f.scrollIntoView({ block: 'nearest' }); say(`${head} ${body || ''}`);
+}
+function play(i) {
+  const L = G.levels[i], fin = (r, t, m) => done(i, r, t, m);
+  if (L.type === 'match') return match(L, fin); if (L.type === 'pop') return pop(L, fin);
+  let queue = L.generate ? generate(L.generate, L.ask) : shuffle(L.items).slice(0, L.ask || L.items.length);
+  const total = queue.length; let right = 0, n = 0; const missed = [];
+  const step = () => { if (n >= queue.length) return fin(right, total, missed); move(n / queue.length); const it = queue[n];
+    const again = n >= total, count = el('p', 'mute', again ? 'One more try at a tricky one' : `${n + 1} of ${total}`);
+    const result = (first, label) => { n++; if (again) return; if (first) right++; else { queue.push(it); missed.push(label + (it.why ? ' — ' + it.why : '')); } };
+    ({ choose, type, sort, order, place })[L.type](it, L, count, result, step); };
+  step();
+}
+const head = (it, count) => { const p = it.passage && el('p', 'passage', it.passage), q = el('p', 'q', it.q); if (it.lang) q.lang = it.lang;
+  say([it.passage, it.q].filter(Boolean).join(' '), it.lang); return [count, p, ...(it.bar && it.visual && (it.visual.fractions || it.visual.fraction && [it.visual.fraction]) || []).map(model), it.visual && !(it.bar && (it.visual.fraction || it.visual.fractions)) && visual(it.visual), q]; };
+const live = () => { const d = el('div'); d.setAttribute('aria-live', 'polite'); return d; };
+
+/* Shared rule: first miss gives a hint, second miss shows the answer. */
+function judge(ok, st, it, answer, box, label, result, step) {
+  window.liveAnswer?.(ok, it);
+  beep(ok);
+  if (ok) { result(!st.miss, label); feedback(box, true, praise(), it.why, step); return true; }
+  if (!st.miss++) { feedback(box, false, 'Not yet. Try once more.', it.hint); return false; }
+  result(false, label); feedback(box, false, `The answer is ${answer}.`, it.why, step); return true;
+}
+function choose(it, L, count, result, step) {
+  const st = { miss: 0 }, box = live(), g = el('div', 'choices' + (it.choices.every(c => c.length < 24) ? ' short' : ''));
+  shuffle(it.choices).forEach(c => { const b = btn('opt', c, () => { const ok = c === it.answer; b.classList.add(ok ? 'ok' : 'no'); b.disabled = true;
+    b.textContent = (ok ? '✓ ' : '✗ ') + c;
+    if (judge(ok, st, it, it.answer, box, `${it.q} ${it.answer}`, result, step)) [...g.children].forEach(x => { x.disabled = true; if (x.dataset.c === it.answer) x.classList.add('ok'); }); });
+    b.dataset.c = c; g.append(b); });
+  screen(false, ...head(it, count), g, box);
+}
+// "3/4", "1 1/4" or "2" as [top, bottom], or null
+const frac = s => { s = norm(s).replace(/^\$ ?/, ''); const p = s.match(/^(\d*)\.(\d+)$/); if (p) return [+(p[1] + p[2]), 10 ** p[2].length]; const m = norm(s).match(/^(?:(\d+) )?(\d+)\/(\d+)$/), w = norm(s).match(/^\d+$/); return m && +m[3] ? [(+m[1] || 0) * m[3] + +m[2], +m[3]] : w ? [+w[0], 1] : null; };
+const equal = (a, b) => { const x = frac(a), y = frac(b); return !!x && !!y && x[0] * y[1] === y[0] * x[1]; };
+function type(it, L, count, result, step) {
+  const st = { miss: 0 }, box = live(), ans = [].concat(it.answer), f = el('form', 'row'), inp = el('input'); inp.setAttribute('aria-label', 'Your answer'); inp.autocomplete = 'off'; inp.spellcheck = false; inp.autocapitalize = 'off';
+  if (ans.every(a => /^\d+$/.test(a))) inp.inputMode = 'numeric';
+  const ok = el('button', 'go', 'Check'); f.append(inp, ok);
+  f.onsubmit = e => { e.preventDefault(); if (!inp.value.trim() || ok.disabled) return;
+    if (judge(ans.some(a => norm(a) === norm(inp.value) || it.equal && equal(a, inp.value)), st, it, ans[0], box, `${it.q} ${ans[0]}`, result, step)) inp.disabled = ok.disabled = true; else inp.select(); };
+  screen(false, ...head(it, count), f, box); inp.focus({ preventScroll: true });
+}
+function sort(it, L, count, result, step) {
+  const st = { miss: 0 }, box = live(), g = el('div', 'bins');
+  L.bins.forEach(c => { const b = btn('opt', c, () => { const ok = c === it.bin; b.classList.add(ok ? 'ok' : 'no'); b.disabled = true;
+    // With two groups a second try would only be a free click, so explain right away.
+    if (!ok && L.bins.length === 2) st.miss = 1;
+    if (judge(ok, st, it, it.bin, box, `${it.text}: ${it.bin}`, result, step)) [...g.children].forEach(x => { x.disabled = true; if (x.textContent === it.bin) x.classList.add('ok'); }); }); g.append(b); });
+  say(it.text); screen(false, count, el('p', 'prompt', it.text), g, box);
+}
+function order(it, L, count, result, step) {
+  const st = { miss: 0 }, box = live(), slots = el('div', 'slots row'), pool = el('div', 'row'); let put = []; slots.setAttribute('aria-label', 'Your order');
+  const cards = mixed(it.steps).map((t, k) => ({ t, k })); let over = false;
+  const draw = f => { slots.replaceChildren(...put.map((c, i) => { const b = btn('opt chip', `${i + 1}. ${c.t}`, () => { put = put.filter(x => x !== c); draw(c.k); }); b.disabled = over; b.dataset.k = c.k; return b; }));
+    if (!put.length) slots.append(el('span', 'mute', 'Tap a card to put it here. Tap again to take it back.'));
+    pool.replaceChildren(...cards.filter(c => !put.includes(c)).map(c => { const b = btn('opt chip', c.t, () => { put.push(c); draw(-1); }); b.dataset.k = c.k; return b; }));
+    chk.disabled = over || put.length < cards.length; if (f != null) (pool.querySelector(`[data-k="${f}"]`) || pool.querySelector('button') || chk).focus({ preventScroll: true }); };
+  const chk = btn('go', 'Check', () => { const ok = same(put.map(c => c.t), it.steps); over = ok || st.miss > 0;
+    judge(ok, st, it, it.steps.join(' → '), box, `${it.q} ${it.steps.join(' → ')}`, result, step); const nx = document.activeElement; draw(); if (over) nx.focus({ preventScroll: true });
+    [...slots.children].forEach((b, i) => put[i] && b.classList.add(put[i].t === it.steps[i] ? 'ok' : 'no')); });
+  screen(false, ...head(it, count), slots, pool, chk, box); draw();
+}
+// The bar to match is drawn just like the student's bar, so equal fractions line up on every screen.
+function model([n, d]) { const g = el('div', 'bar'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', `A bar cut into ${d} equal parts with ${n} shaded`);
+  for (let i = 0; i < d; i++) g.append(el('span', i < n ? 'sel' : '')); return g; }
+// Division model: choose how many equal pieces to cut each part into. Whole bars for 3 ÷ 1/4, one bar with its first part tinted for 1/4 ÷ 3.
+function cut(it, count, result, step) {
+  const st = { miss: 0 }, box = live(), { bars, parts } = it.cut, g = el('div', 'cuts'), num = el('b', 'cutnum'), row = el('div', 'cutter'); let k = 1;
+  const draw = done => { num.textContent = k; g.replaceChildren(); let n = 0;
+    for (let r = 0; r < (bars || 1); r++) { const bar = el('div', 'bar'); for (let i = 0; i < (parts || 1) * k; i++) { const one = bars || i === 0, s = el('span', (i % k ? 'new ' : '') + (parts && i < k && !(done && one) ? 'tint ' : '') + (done && one ? 'want' : '')); n++; if (done && bars) s.textContent = n; bar.append(s); } g.append(bar); }
+    g.setAttribute('role', 'img'); g.setAttribute('aria-label', bars ? `${bars} bars, each in ${k} equal piece${k > 1 ? 's' : ''}` : `A bar with ${parts} equal parts and 1 shaded. Each part is in ${k} equal piece${k > 1 ? 's' : ''}`);
+    less.disabled = done || k < 2; more.disabled = done || k > 7; chk.disabled = done || k < 2; };
+  const less = btn('', '−', () => { k--; draw(); }), more = btn('', '+', () => { k++; draw(); }); less.setAttribute('aria-label', 'Fewer pieces'); more.setAttribute('aria-label', 'More pieces'); num.setAttribute('aria-live', 'polite');
+  const chk = btn('go', 'Check', () => { if (judge(k === it.answer, st, it, bars ? `${bars * it.answer}, with each bar cut into ${it.answer}` : `1/${parts * it.answer}, with each part cut into ${it.answer}`, box, it.q, result, step)) { k = it.answer; draw(true); } });
+  row.append(el('span', '', bars ? 'Pieces in each bar:' : 'Pieces in each part:'), less, num, more);
+  screen(false, ...head(it, count), g, row, chk, box); draw();
+}
+// Volume: the bottom layer is given, and the player adds layers until the box has the volume in the question.
+function stack(it, count, result, step) {
+  const st = { miss: 0 }, box = live(), [l, w] = it.stack, g = el('div', 'visual'), num = el('b', 'cutnum'), row = el('div', 'cutter'); let k = 1;
+  const draw = done => { num.textContent = k; const c = cubes(l, w, k, 6, 28); g.innerHTML = `<svg viewBox="0 0 ${c.w} ${c.h}" width="${c.w}" role="img" aria-label="A box ${l} cubes long, ${w} cubes wide and ${k} layer${k > 1 ? 's' : ''} tall">${c.s}</svg>`; less.disabled = done || k < 2; more.disabled = done || k > 5; chk.disabled = !!done; };
+  const less = btn('', '−', () => { k--; draw(); }), more = btn('', '+', () => { k++; draw(); }); less.setAttribute('aria-label', 'Take away a layer'); more.setAttribute('aria-label', 'Add a layer'); num.setAttribute('aria-live', 'polite');
+  const chk = btn('go', 'Check', () => { if (judge(k === it.answer, st, it, `${it.answer} layers`, box, it.q, result, step)) { k = it.answer; draw(true); } });
+  row.append(el('span', '', 'Layers:'), less, num, more); screen(false, ...head(it, count), g, row, chk, box); draw();
+}
+// A grid size is n, for 0 to n, or [low, high], such as [-5, 5] for all four quadrants.
+function span(z) { return Array.isArray(z) ? z : [0, z]; }
+function minus(k) { return String(k).replace('-', '−'); }
+// Coordinate grid: tap where two lines cross. `marks` are labeled points already on the grid.
+function plot(it, count, result, step) {
+  const st = { miss: 0 }, box = live(), [o, n] = span(it.plot), N = n - o + 1, [ax, ay] = it.answer, g = el('div', 'plot'), cells = []; let on = -1; const want = (n - ay) * N + ax - o;
+  g.style.setProperty('--n', N); g.setAttribute('role', 'group'); g.setAttribute('aria-label', `Coordinate grid from ${o} to ${n}. Use the arrow keys to move.`); g.append(el('span', 'ax', 'y-axis'));
+  const draw = () => { cells.forEach((c, k) => { c.classList.toggle('sel', k === on); c.setAttribute('aria-pressed', k === on); }); chk.disabled = on < 0; };
+  for (let y = n; y >= o; y--) { g.append(el('span', '', minus(y))); for (let x = o; x <= n; x++) { const k = cells.length, m = (it.marks || []).find(m => m[1] === x && m[2] === y), c = btn([x ? '' : 'yax', y ? '' : 'xax', m ? 'has' : ''].join(' ').trim(), null, () => { on = k; draw(); }); c.setAttribute('aria-label', `${o ? `x ${x}, y ${y}` : `${x} right, ${y} up`}${m ? `, point ${m[0]}` : ''}`); if (m) c.append(el('b', '', m[0])); cells.push(c); g.append(c); } }
+  g.append(el('span')); for (let x = o; x <= n; x++) g.append(el('span', '', minus(x))); g.append(el('span', 'ax', 'x-axis'));
+  const reach = k => cells.forEach((c, i) => { c.tabIndex = i === k ? 0 : -1; }); reach((n - o) * N);
+  g.addEventListener('focusin', e => { const k = cells.indexOf(e.target); if (k >= 0) reach(k); });
+  g.addEventListener('keydown', e => { const k = cells.indexOf(e.target), x = k % N, to = { ArrowRight: x < N - 1 && k + 1, ArrowLeft: x > 0 && k - 1, ArrowDown: k + N < N * N && k + N, ArrowUp: k >= N && k - N }[e.key]; if (to === undefined) return; e.preventDefault(); if (to !== false) cells[to].focus(); });
+  const chk = btn('go', 'Check', () => { if (judge(on === want, st, it, `(${minus(ax)}, ${minus(ay)})`, box, it.q, result, step)) { chk.disabled = true; cells.forEach((c, k) => { c.disabled = true; c.classList.remove('sel'); if (k === want) c.classList.add('want'); }); } });
+  screen(false, ...head(it, count), g, chk, box); draw();
+}
+// Area model: one tap shades the rectangle from the top left corner to that box.
+function area(it, count, result, step) {
+  const st = { miss: 0 }, box = live(), [R, C] = it.grid, [a, b] = it.answer, g = el('div', it.grid[1] === 10 ? 'area hund' : 'area'), cells = []; let on = null;
+  g.style.setProperty('--c', C); g.setAttribute('role', 'group'); g.setAttribute('aria-label', `Grid with ${R} rows and ${C} columns`);
+  const inside = (k, r, c) => Math.floor(k / C) < r && k % C < c;
+  const draw = () => { cells.forEach((x, k) => { const s = !!on && inside(k, ...on); x.classList.toggle('sel', s); x.setAttribute('aria-pressed', s); }); chk.disabled = !on; };
+  for (let k = 0; k < R * C; k++) { const r = Math.floor(k / C) + 1, c = k % C + 1, x = btn('', null, () => { on = [r, c]; draw(); }); x.setAttribute('aria-label', `Shade ${r} row${r > 1 ? 's' : ''} by ${c} column${c > 1 ? 's' : ''}`); cells.push(x); g.append(x); }
+  // One tab stop, then arrow keys, so 100 boxes are not 100 presses of Tab.
+  const reach = k => cells.forEach((x, i) => { x.tabIndex = i === k ? 0 : -1; }); reach(0);
+  g.addEventListener('focusin', e => { const k = cells.indexOf(e.target); if (k >= 0) reach(k); });
+  g.addEventListener('keydown', e => { const k = cells.indexOf(e.target), c = k % C, to = { ArrowRight: c < C - 1 && k + 1, ArrowLeft: c > 0 && k - 1, ArrowDown: k + C < R * C && k + C, ArrowUp: k >= C && k - C }[e.key]; if (to === undefined) return; e.preventDefault(); if (to !== false) cells[to].focus(); });
+  const chk = btn('go', 'Check', () => { if (judge(on[0] === a && on[1] === b, st, it, `${a} row${a > 1 ? 's' : ''} by ${b} column${b > 1 ? 's' : ''}`, box, it.q, result, step)) { chk.disabled = true;
+    cells.forEach((x, k) => { x.disabled = true; x.classList.remove('sel'); if (inside(k, a, b)) x.classList.add('want'); }); } });
+  screen(false, ...head(it, count), g, chk, box); draw();
+}
+function place(it, L, count, result, step) {
+  if (it.grid) return area(it, count, result, step);
+  if (it.cut) return cut(it, count, result, step);
+  if (it.stack) return stack(it, count, result, step);
+  if (it.plot) return plot(it, count, result, step);
+  const st = { miss: 0 }, box = live(), bar = it.bar, [W, p] = it.line || [], T = bar || W * p, on = new Set(), g = el('div', bar ? 'bar' : 'nline'), cells = [];
+  g.setAttribute('role', 'group'); g.setAttribute('aria-label', bar ? `Bar with ${bar} equal parts` : `Number line from 0 to ${W}, each whole split into ${p} equal parts`);
+  if (!bar) g.style.setProperty('--n', T + 1);
+  const draw = () => { cells.forEach((b, k) => { b.classList.toggle('sel', on.has(k)); b.setAttribute('aria-pressed', on.has(k)); }); chk.disabled = !on.size; };
+  for (let k = 0; k < (bar || T + 1); k++) { const whole = !bar && k % p === 0, b = btn(whole ? 'whole' : '', null, () => { if (bar) on.has(k) ? on.delete(k) : on.add(k); else { on.clear(); on.add(k); } draw(); });
+    b.setAttribute('aria-label', (bar ? `Part ${k + 1}` : whole ? `${k / p}` : `Mark ${k}`) + (k === it.start ? ', start' : '')); if (k === it.start) b.classList.add('start'); if (whole) b.append(el('span', '', k / p)); cells.push(b); g.append(b); }
+  const chk = btn('go', 'Check', () => { const ok = bar ? on.size === it.answer : on.has(it.answer), said = bar ? `${it.answer} of ${bar} parts` : `the point ${it.answer} mark${it.answer === 1 ? '' : 's'} after 0`;
+    if (judge(ok, st, it, said, box, it.q, result, step)) { chk.disabled = true; cells.forEach((b, k) => { b.disabled = true; if (bar ? (ok ? on.has(k) : k < it.answer) : k === it.answer) b.className += ' want'; else b.classList.remove('sel'); }); } });
+  screen(false, ...head(it, count), g, chk, box); draw();
+}
+function match(L, fin) {
+  const pairs = shuffle(L.pairs).slice(0, L.ask || L.pairs.length), box = live(), g = el('div', 'cols'), a = el('div'), b = el('div'); let sel = null, left = pairs.length; const bad = new Set();
+  const mk = (side, i) => { const e = btn('opt', pairs[i][side], () => {
+    if (!side) { [...a.children].forEach(x => x.classList.remove('sel')); sel = { i, e }; e.classList.add('sel'); say(pairs[i][0]); return; }
+    if (!sel) return feedback(box, false, 'Pick a card on the left first.');
+    window.liveAnswer?.(sel.i === i, { q: pairs[sel.i][0] }, pairs[i][1]);
+    if (sel.i === i) { [e, sel.e].forEach(x => { x.classList.remove('sel', 'no'); x.classList.add('ok'); x.disabled = true; x.textContent = '✓ ' + x.textContent; }); sel = null; left--; beep(true); move(1 - left / pairs.length);
+      if (left) feedback(box, true, `${pairs[i][0]} = ${pairs[i][1]}`); else feedback(box, true, 'All matched!', '', () => fin(pairs.length - bad.size, pairs.length, [...bad].map(k => pairs[k].join(' = ')))); }
+    else { bad.add(sel.i); beep(false); e.classList.add('no'); setTimeout(() => e.classList.remove('no'), 900); feedback(box, false, 'Not a match. Try another card.'); } }); return e; };
+  pairs.forEach((_, i) => a.append(mk(0, i))); mixed(pairs.map((_, i) => i)).forEach(i => b.append(mk(1, i))); g.append(a, b); box.className = 'stick';
+  screen(false, el('h2', '', L.title), el('p', 'mute', HOW.match), g, box); move(0); say(HOW.match);
+}
+function pop(L, fin) {
+  const items = shuffle(L.items), total = items.filter(x => x.ok).length, box = live(), g = el('div', 'pop'), left = el('p', 'mute'); let hit = 0, wrong = 0; const missed = [];
+  const show = () => left.textContent = `${hit} of ${total} found`; show();
+  items.forEach((it, k) => { const b = btn('bub', it.text, () => { b.disabled = true; b.classList.add(it.ok ? 'ok' : 'no'); b.textContent = (it.ok ? '✓ ' : '✗ ') + it.text; beep(it.ok); window.liveAnswer?.(it.ok, { q: L.rule }, it.text);
+    if (it.ok) { hit++; show(); move(hit / total); if (hit === total) { [...g.children].forEach(x => x.disabled = true); feedback(box, true, 'You found them all!', it.why, () => fin(Math.max(0, total - wrong), total, missed)); } else feedback(box, true, praise(), it.why); }
+    else { wrong++; missed.push(it.text + (it.why ? ' — ' + it.why : ' does not fit the rule.')); feedback(box, false, `${it.text} does not fit.`, it.why); } });
+    b.style.animationDelay = -k * .7 + 's'; g.append(b); }); box.className = 'stick';
+  screen(false, left, el('p', 'q', L.rule), g, box); move(0); say(L.rule);
+}
+home();
+})();
+</script>
+<script src="live-config.js"></script><script src="live.js"></script>
+</body>
+</html>
